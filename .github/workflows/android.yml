@@ -17,5 +17,5 @@ jobs:
           java-version: '17'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Build and lint
-        run: bash ./gradlew assembleDebug lintDebug
+      - name: Test, build, and lint
+        run: bash ./gradlew testDebugUnitTest assembleDebug lintDebug

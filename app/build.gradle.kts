@@ -11,8 +11,8 @@ android {
         applicationId = "com.carlos.controltele"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.7"
+        versionCode = 10
+        versionName = "1.9"
     }
 
     buildFeatures {
@@ -42,5 +42,6 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.1.0")
     implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
+    testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling:1.4.3")
 }

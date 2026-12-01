@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#86EFAC" />
+      <stop offset="50%" stop-color="#4ADE80" />
+      <stop offset="100%" stop-color="#22C55E" />
+    </linearGradient>
+
+
+    <clipPath id="iconClip">
+      <rect x="100" y="90" width="824" height="832" rx="185" ry="185" />
+    </clipPath>
+  </defs>
+
+
+  <rect x="100" y="90" width="824" height="832" rx="185" ry="185" fill="url(#bgGrad)" />
+
+
+  <g clip-path="url(#iconClip)">
+
+    <rect x="318" y="198" width="388" height="750" rx="68" ry="68" fill="#272A2E" />
+
+
+    <circle cx="398" cy="278" r="34" fill="#DC4C42" />
+
+
+    <circle cx="512" cy="512" r="28" fill="#9AF2B2" />
+
+
+    <g fill="none" stroke="#53DF7E" stroke-width="11" stroke-linecap="round">
+
+      <path d="M 433 413 A 126 126 0 0 1 591 413" />
+
+      <path d="M 611 433 A 126 126 0 0 1 611 591" />
+
+      <path d="M 591 611 A 126 126 0 0 1 433 611" />
+
+      <path d="M 413 591 A 126 126 0 0 1 413 433" />
+    </g>
+
+
+    <rect x="375" y="738" width="66" height="18" rx="9" fill="#64686D" />
+    <rect x="479" y="738" width="66" height="18" rx="9" fill="#64686D" />
+    <rect x="583" y="738" width="66" height="18" rx="9" fill="#64686D" />
+
+
+    <rect x="375" y="836" width="66" height="18" rx="9" fill="#64686D" />
+    <rect x="479" y="836" width="66" height="18" rx="9" fill="#64686D" />
+    <rect x="583" y="836" width="66" height="18" rx="9" fill="#64686D" />
+  </g>
+</svg>

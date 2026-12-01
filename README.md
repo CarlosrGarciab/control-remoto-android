@@ -12,7 +12,7 @@ Aplicación Android para encontrar televisores Android TV / Google TV en la red 
 
 El televisor debe tener **Android TV Remote Service** habilitado y ambos dispositivos deben estar en la misma red Wi-Fi. La compatibilidad con Samsung, LG y otros sistemas de TV no está incluida en esta primera versión.
 
-Versión actual: **1.7**. Incluye un control adaptable a la pantalla, selector de televisores detectados y conexión segura persistente.
+Versión actual: **1.9**. Incluye un control adaptable a la pantalla, selector de televisores detectados y conexión segura persistente.
 
 ## Compilar
 
@@ -25,6 +25,12 @@ En Windows, desde la carpeta del proyecto:
 ```
 
 El APK de depuración se genera en `app/build/outputs/apk/debug/app-debug.apk`.
+
+Para ejecutar las pruebas unitarias y las comprobaciones de Android:
+
+```powershell
+.\gradlew.bat testDebugUnitTest lintDebug
+```
 
 ## Instalar y probar en un celular Android
 

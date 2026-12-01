@@ -71,6 +71,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.security.GeneralSecurityException
+import java.util.concurrent.atomic.AtomicBoolean
 
 private val Night = Color(0xFF1C202B)
 private val Panel = Color(0xFF1C202B)
@@ -116,6 +117,7 @@ private fun ControlTeleApp() {
     val client = remember { AndroidTvRemoteClient(context) }
     val discovery = remember { AndroidTvDiscovery(context) }
     val scope = rememberCoroutineScope()
+    val operationInFlight = remember { AtomicBoolean(false) }
     val devices = remember { mutableStateListOf<TvDevice>() }
     var savedTelevision by remember { mutableStateOf(readSavedTelevision(preferences)) }
     var connection by remember { mutableStateOf<AndroidTvRemoteClient.RemoteConnection?>(null) }
@@ -153,7 +155,7 @@ private fun ControlTeleApp() {
 
     LaunchedEffect(Unit) {
         val saved = savedTelevision ?: return@LaunchedEffect
-        if (connection != null) return@LaunchedEffect
+        if (connection != null || !operationInFlight.compareAndSet(false, true)) return@LaunchedEffect
         isConnecting = true
         try {
             connection = withContext(Dispatchers.IO) { client.connect(saved) }
@@ -163,6 +165,7 @@ private fun ControlTeleApp() {
             errorMessage = error.message ?: "No se pudo verificar el certificado del televisor."
         } finally {
             isConnecting = false
+            operationInFlight.set(false)
         }
     }
 
@@ -220,6 +223,7 @@ private fun ControlTeleApp() {
             onRefreshDevices = { discovery.refresh() },
             onReconnectSaved = {
                 val saved = savedTelevision ?: return@DevicePickerScreen
+                if (!operationInFlight.compareAndSet(false, true)) return@DevicePickerScreen
                 isConnecting = true
                 errorMessage = null
                 scope.launch {
@@ -232,10 +236,12 @@ private fun ControlTeleApp() {
                         errorMessage = error.message ?: "No se pudo verificar el certificado del televisor."
                     } finally {
                         isConnecting = false
+                        operationInFlight.set(false)
                     }
                 }
             },
             onSelectDevice = { device ->
+                if (!operationInFlight.compareAndSet(false, true)) return@DevicePickerScreen
                 selectedDevice = device
                 isConnecting = true
                 errorMessage = null
@@ -250,6 +256,7 @@ private fun ControlTeleApp() {
                         errorMessage = error.message ?: "No se pudo iniciar la conexión segura."
                     } finally {
                         isConnecting = false
+                        operationInFlight.set(false)
                     }
                 }
             },
@@ -274,6 +281,7 @@ private fun ControlTeleApp() {
             onConfirm = {
                 val device = selectedDevice ?: return@PairingDialog
                 val session = pairingSession ?: return@PairingDialog
+                if (!operationInFlight.compareAndSet(false, true)) return@PairingDialog
                 isConnecting = true
                 errorMessage = null
                 scope.launch {
@@ -296,6 +304,7 @@ private fun ControlTeleApp() {
                         errorMessage = error.message ?: "No se pudo verificar la conexión segura."
                     } finally {
                         isConnecting = false
+                        operationInFlight.set(false)
                     }
                 }
             },
@@ -357,7 +366,11 @@ private fun DevicePickerScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(devices, key = { it.host }) { device ->
-                    TvDeviceCard(device = device, onClick = { onSelectDevice(device) })
+                    TvDeviceCard(
+                        device = device,
+                        enabled = !isConnecting,
+                        onClick = { onSelectDevice(device) },
+                    )
                 }
             }
         } else if (!isConnecting) {
@@ -425,9 +438,10 @@ private fun BrandHeader() {
 }
 
 @Composable
-private fun TvDeviceCard(device: TvDevice, onClick: () -> Unit) {
+private fun TvDeviceCard(device: TvDevice, enabled: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         color = Panel,
         shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth(),

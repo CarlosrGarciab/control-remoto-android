@@ -14,6 +14,7 @@ import java.math.BigInteger
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.charset.StandardCharsets
+import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -180,26 +181,7 @@ internal class AndroidTvRemoteClient(context: Context) {
         val generator = KeyPairGenerator.getInstance("RSA")
         generator.initialize(2048, SecureRandom())
         val keyPair = generator.generateKeyPair()
-        val now = System.currentTimeMillis()
-        val subject = X500Name("CN=Control Tele")
-        val certificateBuilder = JcaX509v3CertificateBuilder(
-            subject,
-            BigInteger(128, SecureRandom()),
-            Date(now - TimeUnit.DAYS.toMillis(1)),
-            Date(now + TimeUnit.DAYS.toMillis(3650)),
-            subject,
-            keyPair.public,
-        )
-            .addExtension(Extension.basicConstraints, false, BasicConstraints(true))
-            .addExtension(
-                Extension.subjectAlternativeName,
-                false,
-                GeneralNames(GeneralName(GeneralName.dNSName, "Control Tele")),
-            )
-
-        val certificate = JcaX509CertificateConverter()
-            .getCertificate(certificateBuilder.build(JcaContentSignerBuilder("SHA256withRSA").build(keyPair.private)))
-        certificate.verify(keyPair.public)
+        val certificate = createClientCertificate(keyPair)
 
         keyStore.setKeyEntry(keyAlias, keyPair.private, password, arrayOf(certificate))
         FileOutputStream(identityFile).use { output -> keyStore.store(output, password) }
@@ -381,14 +363,38 @@ internal class AndroidTvRemoteClient(context: Context) {
     }
 }
 
-private data class ProtoField(
+internal fun createClientCertificate(keyPair: KeyPair): X509Certificate {
+    val now = System.currentTimeMillis()
+    val subject = X500Name("CN=Control Tele")
+    val certificateBuilder = JcaX509v3CertificateBuilder(
+        subject,
+        BigInteger(128, SecureRandom()),
+        Date(now - TimeUnit.DAYS.toMillis(1)),
+        Date(now + TimeUnit.DAYS.toMillis(3650)),
+        subject,
+        keyPair.public,
+    )
+        .addExtension(Extension.basicConstraints, false, BasicConstraints(false))
+        .addExtension(
+            Extension.subjectAlternativeName,
+            false,
+            GeneralNames(GeneralName(GeneralName.dNSName, "Control Tele")),
+        )
+
+    val certificate = JcaX509CertificateConverter()
+        .getCertificate(certificateBuilder.build(JcaContentSignerBuilder("SHA256withRSA").build(keyPair.private)))
+    certificate.verify(keyPair.public)
+    return certificate
+}
+
+internal data class ProtoField(
     val number: Int,
     val wireType: Int,
     val value: Long = 0,
     val bytes: ByteArray = byteArrayOf(),
 )
 
-private class ProtoWriter {
+internal class ProtoWriter {
     private val output = ByteArrayOutputStream()
 
     fun int(field: Int, value: Long): ProtoWriter {
@@ -419,7 +425,7 @@ private class ProtoWriter {
     }
 }
 
-private class ProtoReader(private val bytes: ByteArray) {
+internal class ProtoReader(private val bytes: ByteArray) {
     fun fields(): List<ProtoField> {
         val fields = mutableListOf<ProtoField>()
         var offset = 0
@@ -475,7 +481,7 @@ private class ProtoReader(private val bytes: ByteArray) {
     }
 }
 
-private fun writeDelimited(output: DataOutputStream, message: ByteArray) {
+internal fun writeDelimited(output: DataOutputStream, message: ByteArray) {
     if (message.size > MAX_MESSAGE_SIZE) throw IOException("El mensaje supera el tamaño permitido.")
     val prefix = ByteArrayOutputStream()
     var remaining = message.size.toLong()
@@ -491,7 +497,7 @@ private fun writeDelimited(output: DataOutputStream, message: ByteArray) {
     }
 }
 
-private fun readDelimited(input: DataInputStream): ByteArray {
+internal fun readDelimited(input: DataInputStream): ByteArray {
     var length = 0L
     var shift = 0
     while (shift < 35) {
